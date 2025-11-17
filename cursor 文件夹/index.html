@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 对话助手</title>
+    <!-- Font Awesome CDN for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous">
+    <!-- 备用图标方案 -->
+    <style>
+        .icon-fallback {
+            display: inline-block;
+            width: 1em;
+            text-align: center;
+        }
+        .icon-fallback::before {
+            content: '👤';
+        }
+        .icon-robot::before {
+            content: '🤖';
+        }
+        .icon-send::before {
+            content: '✈';
+        }
+    </style>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e8f4f8 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: #333;
+        }
+
+        /* 顶部标题区域 */
+        .header {
+            text-align: center;
+            padding: 80px 20px 60px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(248, 250, 252, 0.9) 100%);
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(135, 206, 250, 0.15) 0%, transparent 70%);
+            top: -50px;
+            left: 10%;
+            border-radius: 50%;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            width: 150px;
+            height: 150px;
+            background: radial-gradient(circle, rgba(255, 182, 193, 0.12) 0%, transparent 70%);
+            top: 20px;
+            right: 15%;
+            border-radius: 50%;
+            animation: float 8s ease-in-out infinite reverse;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) translateX(0); }
+            50% { transform: translateY(-20px) translateX(10px); }
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 300;
+            color: #2c3e50;
+            margin-bottom: 12px;
+            position: relative;
+            z-index: 1;
+            letter-spacing: -0.5px;
+        }
+
+        .header .subtitle {
+            font-size: 1rem;
+            color: #7f8c8d;
+            font-weight: 300;
+            position: relative;
+            z-index: 1;
+            line-height: 1.6;
+        }
+
+        /* 个人照片样式 */
+        .profile-photo {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            margin: 0 auto 30px;
+            position: relative;
+            z-index: 1;
+            border: 5px solid white;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+            object-fit: cover;
+            animation: fadeInDown 0.8s ease-out;
+            transition: transform 0.3s ease;
+        }
+
+        .profile-photo:hover {
+            transform: scale(1.05);
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* 照片轮播区域 */
+        .photo-carousel {
+            max-width: 900px;
+            width: 100%;
+            margin: 60px auto;
+            padding: 0 20px;
+            position: relative;
+        }
+
+        .carousel-container {
+            position: relative;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            background: white;
+        }
+
+        .carousel-slides {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            overflow: hidden;
+        }
+
+        .carousel-slide {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 0.8s ease-in-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .carousel-slide.active {
+            opacity: 1;
+            z-index: 1;
+        }
+
+        .carousel-slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .carousel-nav {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: #667eea;
+            z-index: 10;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .carousel-nav:hover {
+            background: white;
+            transform: translateY(-50%) scale(1.1);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .carousel-nav.prev {
+            left: 16px;
+        }
+
+        .carousel-nav.next {
+            right: 16px;
+        }
+
+        .carousel-indicators {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+            z-index: 10;
+        }
+
+        .carousel-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.5);
+            border: 2px solid white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .carousel-indicator.active {
+            background: white;
+            transform: scale(1.2);
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .carousel-slides {
+                height: 350px;
+            }
+
+            .carousel-nav {
+                width: 40px;
+                height: 40px;
+                font-size: 16px;
+            }
+
+            .carousel-nav.prev {
+                left: 8px;
+            }
+
+            .carousel-nav.next {
+                right: 8px;
+            }
+        }
+
+        /* 对话内容区域 */
+        .chat-container {
+            flex: 1 1 auto;
+            max-width: 900px;
+            width: 100%;
+            margin: 40px auto;
+            padding: 30px 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-height: 200px;
+        }
+
+        .message {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            animation: fadeInUp 0.4s ease-out;
+            max-width: 75%;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 18px;
+        }
+
+        .message.user .message-avatar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .message.ai .message-avatar {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .message-bubble {
+            padding: 16px 20px;
+            border-radius: 24px;
+            position: relative;
+            word-wrap: break-word;
+            line-height: 1.6;
+            font-size: 15px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            transition: transform 0.2s ease;
+        }
+
+        .message.user .message-bubble {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 6px;
+        }
+
+        .message.ai .message-bubble {
+            background: white;
+            color: #2c3e50;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            border-bottom-left-radius: 6px;
+        }
+
+        .message.user .message-bubble:hover {
+            transform: scale(1.02);
+        }
+
+        /* 输入栏区域 */
+        .input-container {
+            flex-shrink: 0;
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        /* 社交媒体/个人网站链接区域 */
+        .social-links {
+            max-width: 900px;
+            width: 100%;
+            margin: 60px auto 40px;
+            padding: 40px 20px;
+            text-align: center;
+            background: linear-gradient(180deg, rgba(248, 250, 252, 0.9) 0%, rgba(255, 255, 255, 0.95) 100%);
+            border-radius: 24px;
+        }
+
+        .social-links h2 {
+            font-size: 1.5rem;
+            font-weight: 300;
+            color: #2c3e50;
+            margin-bottom: 24px;
+            letter-spacing: -0.3px;
+        }
+
+        .social-links-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .social-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: white;
+            color: #667eea;
+            text-decoration: none;
+            font-size: 24px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            border: 2px solid rgba(102, 126, 234, 0.1);
+        }
+
+        .social-link:hover {
+            transform: translateY(-4px) scale(1.1);
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.25);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+        }
+
+        .social-link-text {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 24px;
+            border-radius: 24px;
+            background: white;
+            color: #667eea;
+            text-decoration: none;
+            font-size: 15px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            border: 2px solid rgba(102, 126, 234, 0.1);
+        }
+
+        .social-link-text:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.25);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+        }
+
+        @media (max-width: 768px) {
+            .social-links {
+                margin: 40px auto 30px;
+                padding: 30px 20px;
+            }
+
+            .social-links h2 {
+                font-size: 1.3rem;
+                margin-bottom: 20px;
+            }
+
+            .social-link {
+                width: 48px;
+                height: 48px;
+                font-size: 20px;
+            }
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .input-field {
+            flex: 1;
+            padding: 16px 24px;
+            border: 2px solid rgba(0, 0, 0, 0.08);
+            border-radius: 30px;
+            font-size: 15px;
+            font-family: inherit;
+            background: white;
+            color: #2c3e50;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .input-field:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        .input-field::placeholder {
+            color: #bdc3c7;
+        }
+
+        .send-button {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .send-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .send-button:active {
+            transform: scale(0.95);
+        }
+
+        .send-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: scale(1);
+        }
+
+        /* AI 思考动画 */
+        .typing-indicator {
+            display: flex;
+            gap: 6px;
+            padding: 16px 20px;
+            align-items: center;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #bdc3c7;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+                opacity: 0.5;
+            }
+            30% {
+                transform: translateY(-10px);
+                opacity: 1;
+            }
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .message {
+                max-width: 85%;
+            }
+
+            .chat-container {
+                padding: 20px 15px;
+            }
+        }
+
+        /* 滚动条样式 */
+        .chat-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .chat-container::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 3px;
+        }
+
+        .chat-container::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 0, 0, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部标题区域 -->
+    <div class="header">
+        <img src="img/0039dec1e187dfc81c928b89fc03702.jpg" alt="个人照片" class="profile-photo" id="profilePhoto" onerror="this.style.display='none'">
+        <h1>Chat with My AI</h1>
+        <p class="subtitle">你可以在这里向 AI 问我相关的问题，也可以直接聊天玩 :)</p>
+    </div>
+
+    <!-- 照片轮播区域 -->
+    <div class="photo-carousel">
+        <div class="carousel-container">
+            <div class="carousel-slides" id="carouselSlides">
+                <!-- 轮播图片将通过 JavaScript 动态添加 -->
+            </div>
+            <button class="carousel-nav prev" id="prevBtn" aria-label="上一张">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <button class="carousel-nav next" id="nextBtn" aria-label="下一张">
+                <i class="fas fa-chevron-right"></i>
+            </button>
+            <div class="carousel-indicators" id="carouselIndicators">
+                <!-- 指示器将通过 JavaScript 动态添加 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 对话内容区域 -->
+    <div class="chat-container" id="chatContainer">
+        <!-- 消息将通过 JavaScript 动态添加 -->
+    </div>
+
+    <!-- 输入栏区域 -->
+    <div class="input-container">
+        <div class="input-wrapper">
+            <input 
+                type="text" 
+                class="input-field" 
+                id="messageInput" 
+                placeholder="输入你的问题…"
+                autocomplete="off"
+            >
+            <button class="send-button" id="sendButton" type="button">
+                <i class="fas fa-paper-plane"></i>
+                <span class="icon-send" style="display:none;">✈</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 个人网站链接区域 -->
+    <div class="social-links">
+        <h2>关注我</h2>
+        <div class="social-links-container">
+            <!-- 你可以添加你的社交媒体链接 -->
+            <a href="https://github.com/yourusername" target="_blank" class="social-link" title="GitHub">
+                <i class="fab fa-github"></i>
+            </a>
+            <a href="https://twitter.com/yourusername" target="_blank" class="social-link" title="Twitter">
+                <i class="fab fa-twitter"></i>
+            </a>
+            <a href="https://www.instagram.com/yourusername" target="_blank" class="social-link" title="Instagram">
+                <i class="fab fa-instagram"></i>
+            </a>
+            <a href="https://www.linkedin.com/in/yourusername" target="_blank" class="social-link" title="LinkedIn">
+                <i class="fab fa-linkedin"></i>
+            </a>
+            <a href="https://yourwebsite.com" target="_blank" class="social-link-text" title="个人网站">
+                <i class="fas fa-globe"></i> 个人网站
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // 照片轮播功能
+        const carouselImages = [
+            'img/c68a2f5220864afc5ccdecfa6d8a628.jpg',
+            'img/finfatrator.PNG',
+            'img/harmonizer.PNG',
+            'img/stella eco.PNG',
+            'img/trilian.PNG',
+            'img/vbc red.PNG'
+        ];
+
+        let currentSlide = 0;
+        let carouselInterval;
+
+        function initCarousel() {
+            const carouselSlides = document.getElementById('carouselSlides');
+            const carouselIndicators = document.getElementById('carouselIndicators');
+
+            // 创建幻灯片
+            carouselImages.forEach((imgSrc, index) => {
+                const slide = document.createElement('div');
+                slide.className = `carousel-slide ${index === 0 ? 'active' : ''}`;
+                slide.innerHTML = `<img src="${imgSrc}" alt="照片 ${index + 1}" onerror="this.parentElement.style.display='none'">`;
+                carouselSlides.appendChild(slide);
+
+                // 创建指示器
+                const indicator = document.createElement('div');
+                indicator.className = `carousel-indicator ${index === 0 ? 'active' : ''}`;
+                indicator.addEventListener('click', () => goToSlide(index));
+                carouselIndicators.appendChild(indicator);
+            });
+
+            // 左右按钮事件
+            document.getElementById('prevBtn').addEventListener('click', () => {
+                goToSlide(currentSlide - 1);
+                resetAutoPlay();
+            });
+
+            document.getElementById('nextBtn').addEventListener('click', () => {
+                goToSlide(currentSlide + 1);
+                resetAutoPlay();
+            });
+
+            // 开始自动播放
+            startAutoPlay();
+        }
+
+        function goToSlide(index) {
+            const slides = document.querySelectorAll('.carousel-slide');
+            const indicators = document.querySelectorAll('.carousel-indicator');
+
+            if (index < 0) {
+                index = slides.length - 1;
+            } else if (index >= slides.length) {
+                index = 0;
+            }
+
+            // 移除当前活动状态
+            slides[currentSlide].classList.remove('active');
+            indicators[currentSlide].classList.remove('active');
+
+            // 添加新的活动状态
+            currentSlide = index;
+            slides[currentSlide].classList.add('active');
+            indicators[currentSlide].classList.add('active');
+        }
+
+        function startAutoPlay() {
+            carouselInterval = setInterval(() => {
+                goToSlide(currentSlide + 1);
+            }, 4000); // 每4秒切换一次
+        }
+
+        function resetAutoPlay() {
+            clearInterval(carouselInterval);
+            startAutoPlay();
+        }
+
+        // 鼠标悬停时暂停自动播放
+        const carouselContainer = document.querySelector('.carousel-container');
+        if (carouselContainer) {
+            carouselContainer.addEventListener('mouseenter', () => {
+                clearInterval(carouselInterval);
+            });
+            carouselContainer.addEventListener('mouseleave', () => {
+                startAutoPlay();
+            });
+        }
+
+        // 初始化轮播
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initCarousel);
+        } else {
+            initCarousel();
+        }
+
+        // 聊天功能
+        const chatContainer = document.getElementById('chatContainer');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+
+        // OpenAI API 配置 - 使用新的 Responses API
+        const OPENAI_API_KEY = 'sk-...i9cA';
+        
+        // 如果使用本地代理服务器，使用这个 URL
+        // 运行 node server.js 后，使用 http://localhost:3000/api/chat
+        const USE_PROXY = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        const OPENAI_API_URL = USE_PROXY 
+            ? '/api/chat'  // 使用本地代理
+            : 'https://api.openai.com/v1/responses';  // 使用新的 Responses API
+
+        // 存储对话历史（用于上下文）
+        let conversationContext = [];
+
+        // 添加消息到聊天区域
+        function addMessage(text, isUser) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'ai'}`;
+
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            if (isUser) {
+                avatar.innerHTML = '<i class="fas fa-user"></i>';
+                if (!avatar.querySelector('i').offsetParent) {
+                    avatar.innerHTML = '<span class="icon-fallback"></span>';
+                }
+            } else {
+                avatar.innerHTML = '<i class="fas fa-robot"></i>';
+                if (!avatar.querySelector('i').offsetParent) {
+                    avatar.innerHTML = '<span class="icon-robot"></span>';
+                }
+            }
+
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble';
+            bubble.textContent = text;
+
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(bubble);
+            chatContainer.appendChild(messageDiv);
+
+            // 滚动到底部
+            scrollToBottom();
+
+            // 用户消息添加轻微缩放动画
+            if (isUser) {
+                bubble.style.transform = 'scale(0.97)';
+                setTimeout(() => {
+                    bubble.style.transform = 'scale(1)';
+                }, 100);
+            }
+        }
+
+        // 显示 AI 思考动画
+        function showTypingIndicator() {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message ai';
+            messageDiv.id = 'typingIndicator';
+
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.innerHTML = '<i class="fas fa-robot"></i>';
+            if (!avatar.querySelector('i').offsetParent) {
+                avatar.innerHTML = '<span class="icon-robot"></span>';
+            }
+
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'typing-indicator';
+            typingDiv.innerHTML = `
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+            `;
+
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(typingDiv);
+            chatContainer.appendChild(messageDiv);
+            scrollToBottom();
+        }
+
+        // 移除思考动画
+        function removeTypingIndicator() {
+            const indicator = document.getElementById('typingIndicator');
+            if (indicator) {
+                indicator.remove();
+            }
+        }
+
+        // 调用 OpenAI Responses API 获取 AI 回复
+        async function getAIResponse(userMessage) {
+            showTypingIndicator();
+            
+            try {
+                // 构建输入 - 使用新的 Responses API 格式
+                // 可以包含对话历史以保持上下文
+                let inputContent = userMessage;
+                
+                // 如果有对话历史，构建包含上下文的输入
+                if (conversationContext.length > 0) {
+                    // 将历史对话转换为 Responses API 格式
+                    const historyMessages = conversationContext.slice(-5).map(msg => ({
+                        role: msg.role,
+                        content: msg.content
+                    }));
+                    historyMessages.push({
+                        role: 'user',
+                        content: userMessage
+                    });
+                    inputContent = historyMessages;
+                }
+
+                // 调用 OpenAI Responses API
+                const response = await fetch(OPENAI_API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${OPENAI_API_KEY}`
+                    },
+                    body: JSON.stringify({
+                        model: 'gpt-5-nano',
+                        input: inputContent,
+                        store: false  // 是否存储响应
+                    })
+                });
+
+                if (!response.ok) {
+                    let errorData = {};
+                    try {
+                        errorData = await response.json();
+                    } catch (e) {
+                        // 如果响应不是 JSON，尝试读取文本
+                        const text = await response.text().catch(() => '');
+                        errorData = { error: { message: text || response.statusText } };
+                    }
+                    
+                    const errorMsg = errorData.error?.message || response.statusText || '未知错误';
+                    const errorType = errorData.error?.type || '';
+                    const errorCode = errorData.error?.code || '';
+                    
+                    // 保存错误信息以便在 catch 中处理
+                    const error = new Error(`API 错误 (${response.status}): ${errorMsg}`);
+                    error.status = response.status;
+                    error.type = errorType;
+                    error.code = errorCode;
+                    throw error;
+                }
+
+                const data = await response.json();
+                
+                // Responses API 返回格式：{ output_text: "..." }
+                if (!data.output_text) {
+                    throw new Error('API 返回数据格式错误：缺少 output_text');
+                }
+
+                const aiMessage = data.output_text;
+
+                // 添加对话到历史记录（用于上下文）
+                conversationContext.push({
+                    role: 'user',
+                    content: userMessage
+                });
+                conversationContext.push({
+                    role: 'assistant',
+                    content: aiMessage
+                });
+                
+                // 限制历史记录长度（保留最近10条消息）
+                if (conversationContext.length > 10) {
+                    conversationContext = conversationContext.slice(-10);
+                }
+
+                removeTypingIndicator();
+                addMessage(aiMessage, false);
+                
+                return true;
+            } catch (error) {
+                removeTypingIndicator();
+                console.error('API 调用错误:', error);
+                
+                // 显示更详细的错误信息
+                let errorMessage = '抱歉，我遇到了一些问题。';
+                
+                // 检查错误类型和代码
+                const errorType = error.type || '';
+                const errorCode = error.code || '';
+                const status = error.status || 0;
+                
+                if (error.message.includes('CORS') || error.message.includes('Failed to fetch')) {
+                    errorMessage += '\n\n这是因为浏览器的安全限制，无法直接调用 API。\n\n解决方案：\n1. 运行 node server.js 启动本地代理服务器\n2. 然后访问 http://localhost:3000/index.html\n3. 或者使用 Chrome 扩展 "CORS Unblock"';
+                } else if (errorType === 'insufficient_quota' || errorCode === 'insufficient_quota') {
+                    errorMessage += '\n\n❌ API 配额已用完\n\n你的 OpenAI API 账户配额已用完。\n\n解决方案：\n1. 检查你的 OpenAI 账户余额和订阅计划\n2. 访问 https://platform.openai.com/account/billing 查看账单\n3. 添加付款方式或升级计划\n4. 或者使用其他 API 密钥';
+                } else if (status === 401 || error.message.includes('Unauthorized')) {
+                    errorMessage += '\n\n❌ API 密钥无效\n\nAPI 密钥可能无效或已过期。\n\n请检查：\n1. API 密钥是否正确\n2. 密钥是否已过期\n3. 访问 https://platform.openai.com/api-keys 生成新密钥';
+                } else if (status === 405 || error.message.includes('405') || error.message.includes('Method Not Allowed')) {
+                    errorMessage += '\n\n❌ 请求方法错误 (405)\n\n这通常是因为：\n1. 如果你在使用代理服务器，请确保运行了 node server.js\n2. 确保访问的是 http://localhost:3000/index.html\n3. 检查代理服务器是否正常运行\n4. 如果直接打开文件，请使用代理服务器或 Chrome 扩展绕过 CORS';
+                } else if (status === 429 || error.message.includes('rate_limit')) {
+                    errorMessage += '\n\n⏱️ 请求过于频繁\n\nAPI 请求频率超过限制。\n\n请稍等片刻后再试。';
+                } else if (status === 500 || status === 502 || status === 503) {
+                    errorMessage += '\n\n🔧 服务器错误\n\nOpenAI 服务器暂时不可用。\n\n请稍后再试。';
+                } else {
+                    errorMessage += '\n\n错误详情：' + error.message;
+                    if (errorType) {
+                        errorMessage += '\n错误类型：' + errorType;
+                    }
+                    if (status) {
+                        errorMessage += '\nHTTP 状态码：' + status;
+                    }
+                }
+                
+                addMessage(errorMessage, false);
+                return false;
+            }
+        }
+
+        // 发送消息
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            // 添加用户消息
+            addMessage(message, true);
+
+            // 清空输入框
+            messageInput.value = '';
+
+            // 禁用发送按钮
+            sendButton.disabled = true;
+
+            // 调用 OpenAI API 获取回复
+            await getAIResponse(message);
+
+            // 重新启用发送按钮
+            sendButton.disabled = false;
+            messageInput.focus();
+        }
+
+        // 滚动到底部
+        function scrollToBottom() {
+            setTimeout(() => {
+                chatContainer.scrollTo({
+                    top: chatContainer.scrollHeight,
+                    behavior: 'smooth'
+                });
+            }, 100);
+        }
+
+        // 事件监听
+        sendButton.addEventListener('click', () => {
+            if (!sendButton.disabled) {
+                sendMessage();
+            }
+        });
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !sendButton.disabled) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // 页面加载时添加欢迎消息
+        async function initChat() {
+            // 检查 Font Awesome 是否加载成功
+            const sendIcon = document.querySelector('#sendButton i');
+            if (sendIcon && !sendIcon.offsetParent) {
+                sendIcon.style.display = 'none';
+                document.querySelector('#sendButton .icon-send').style.display = 'inline';
+            }
+            
+            // 添加欢迎消息（不通过 API，直接显示）
+            setTimeout(() => {
+                addMessage('你好！我是 AI 助手，很高兴认识你！有什么我可以帮助你的吗？', false);
+                // 将欢迎消息添加到对话历史
+                conversationContext.push({
+                    role: 'assistant',
+                    content: '你好！我是 AI 助手，很高兴认识你！有什么我可以帮助你的吗？'
+                });
+            }, 500);
+            messageInput.focus();
+        }
+
+        // 确保 DOM 加载完成
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initChat);
+        } else {
+            initChat();
+        }
+        
+        window.addEventListener('load', () => {
+            messageInput.focus();
+        });
+
+        // 保持输入框焦点
+        messageInput.addEventListener('blur', () => {
+            if (!sendButton.disabled) {
+                setTimeout(() => messageInput.focus(), 100);
+            }
+        });
+    </script>
+</body>
+</html>
